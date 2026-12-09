@@ -16,7 +16,8 @@ const client = new Client({
 const pending = new Map(); // userId -> timestamp of the Yes/No prompt
 const PROMPT_TTL = 5 * 60 * 1000;
 const pad = n => String(n).padStart(4, '0');
-const react = (m, e) => m.react(e).catch(() => {});
+// reactions use the custom FZ emojis; fall back to unicode if Discord refuses them
+const react = (m, e) => m.react(e).catch(() => m.react(e.includes('FZ_Tick') ? '\u2705' : '\u274c').catch(() => {}));
 
 client.once('ready', () => console.log(`FlyZenith helpline online as ${client.user.tag}`));
 
@@ -49,7 +50,7 @@ async function handleDM(message) {
     return user.send(E.almostConnected()).catch(() => {});
   }
   await channel.send(E.userRelay(user, message.content, [...message.attachments.values()]));
-  react(message, '✅');
+  react(message, '<:FZ_Tick:1579932917478465757>');
 }
 
 // ------------------------------------------------------------------ staff commands
@@ -61,7 +62,7 @@ async function handleStaff(message, ticket) {
   if (!['claim', 'reply', 'snippet', 'hold', 'close'].includes(cmd)) return;
 
   if (!message.member?.roles.cache.has(cfg.staffRoleId)) {
-    return message.reply({ content: '❌ Only staff can use ticket commands.' }).catch(() => {});
+    return message.reply({ content: '<:FZ_Cross:1579932786414845973> Only staff can use ticket commands.' }).catch(() => {});
   }
 
   if (cmd === 'claim') return claim(message, ticket);
@@ -84,15 +85,15 @@ async function sendToUser(ticket, payload, channel) {
 
 async function claim(message, ticket, silent = false) {
   if (ticket.claimedBy && ticket.claimedBy !== message.author.id) {
-    return message.reply(`❌ Already claimed by <@${ticket.claimedBy}>.`).catch(() => {});
+    return message.reply(`<:FZ_Cross:1579932786414845973> Already claimed by <@${ticket.claimedBy}>.`).catch(() => {});
   }
   if (ticket.claimedBy === message.author.id) return message.reply('You already claimed this ticket.').catch(() => {});
   ticket.claimedBy = message.author.id;
   store.update(ticket);
   const ok = await sendToUser(ticket, E.connected(ticket.username), message.channel);
   if (!silent) {
-    await message.channel.send({ embeds: [E.base().setDescription(`✅ Ticket claimed by <@${message.author.id}>. The member has been notified.`)] });
-    react(message, '✅');
+    await message.channel.send({ embeds: [E.base().setDescription(`<:FZ_Tick:1579932917478465757> Ticket claimed by <@${message.author.id}>. The member has been notified.`)] });
+    react(message, '<:FZ_Tick:1579932917478465757>');
   }
   return ok;
 }
@@ -105,14 +106,14 @@ async function doReply(message, ticket, text) {
   const payload = E.agentReply(text);
   if (files.length) payload.files = files;
   const ok = await sendToUser(ticket, payload, message.channel);
-  react(message, ok ? '✅' : '❌');
+  react(message, ok ? '<:FZ_Tick:1579932917478465757>' : '<:FZ_Cross:1579932786414845973>');
 }
 
 async function hold(message, ticket) {
   ticket.onHold = true;
   store.update(ticket);
   const ok = await sendToUser(ticket, E.hold(), message.channel);
-  react(message, ok ? '✅' : '❌');
+  react(message, ok ? '<:FZ_Tick:1579932917478465757>' : '<:FZ_Cross:1579932786414845973>');
 }
 
 function fillSnippet(text, ticket) {
@@ -138,21 +139,21 @@ async function snippetCmd(message, ticket, args) {
     const name = (restArr[0] || '').toLowerCase();
     if (!nameOk(name)) return message.reply('Snippet names: 1-32 chars, letters/numbers/`-`/`_`, no spaces.').catch(() => {});
     if (sub === 'delete') {
-      return message.reply(store.snippets.del(name) ? `🗑️ Deleted \`${name}\`.` : `❌ No snippet named \`${name}\`.`).catch(() => {});
+      return message.reply(store.snippets.del(name) ? `🗑️ Deleted \`${name}\`.` : `<:FZ_Cross:1579932786414845973> No snippet named \`${name}\`.`).catch(() => {});
     }
     const body = args.replace(/^\S+\s+\S+\s*/, '').trim();
     if (!body) return message.reply(`Usage: \`.snippet ${sub} <name> <text>\``).catch(() => {});
     const exists = !!store.snippets.get(name);
-    if (sub === 'add' && exists) return message.reply(`❌ \`${name}\` already exists. Use \`.snippet edit\`.`).catch(() => {});
-    if (sub === 'edit' && !exists) return message.reply(`❌ No snippet named \`${name}\`.`).catch(() => {});
+    if (sub === 'add' && exists) return message.reply(`<:FZ_Cross:1579932786414845973> \`${name}\` already exists. Use \`.snippet edit\`.`).catch(() => {});
+    if (sub === 'edit' && !exists) return message.reply(`<:FZ_Cross:1579932786414845973> No snippet named \`${name}\`.`).catch(() => {});
     store.snippets.set(name, body, message.author.id);
-    return message.reply(`✅ Snippet \`${name}\` ${sub === 'add' ? 'added' : 'updated'}.\nPlaceholders: \`{user}\` \`{ticket}\` \`{agent}\` \`{brand}\``).catch(() => {});
+    return message.reply(`<:FZ_Tick:1579932917478465757> Snippet \`${name}\` ${sub === 'add' ? 'added' : 'updated'}.\nPlaceholders: \`{user}\` \`{ticket}\` \`{agent}\` \`{brand}\``).catch(() => {});
   }
 
   // send: ".snippet send name" or ".snippet name"
   const name = (sub === 'send' ? restArr[0] || '' : sub).toLowerCase();
   const snip = store.snippets.get(name);
-  if (!snip) return message.reply(`❌ No snippet named \`${name}\`. Try \`.snippet list\`.`).catch(() => {});
+  if (!snip) return message.reply(`<:FZ_Cross:1579932786414845973> No snippet named \`${name}\`. Try \`.snippet list\`.`).catch(() => {});
   return doReply(message, ticket, fillSnippet(snip.content, ticket));
 }
 
