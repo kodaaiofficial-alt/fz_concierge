@@ -86,12 +86,11 @@ function disconnected() {
           `We look forward to welcoming you again soon and wish you safe and pleasant journeys ahead.\n\n` +
           `${cfg.emoji.feedback} **OPTIONAL FEEDBACK FORM**\n` +
           `Your feedback is **very important** to us as it helps improve our services. Kindly take a few moments to complete our feedback form. ` +
-          `Thank you for helping us serve you better.\n[Press Me](${cfg.feedbackUrl})`),
+          `Thank you for helping us serve you better.`),
       base()
         .setTitle('How did we do?')
         .setDescription(
-          `Your support ticket has been resolved and closed. We would appreciate it if you could take a moment to rate the service you received using the dropdown menu below. ` +
-          `For additional feedback regarding your assistance, please visit [this form](${cfg.feedbackUrl}).`),
+          `Your support ticket has been resolved and closed. We would appreciate it if you could take a moment to rate the service you received using the dropdown menu below.`),
     ],
   };
 }
