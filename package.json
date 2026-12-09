@@ -1,0 +1,12 @@
+{
+  "name": "flyzenith-helpline",
+  "version": "1.0.0",
+  "description": "FlyZenith helpline modmail bot for Discord",
+  "main": "src/index.js",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node src/index.js" },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5"
+  }
+}
