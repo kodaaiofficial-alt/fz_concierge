@@ -54,17 +54,26 @@ async function handleDM(message) {
 }
 
 // ------------------------------------------------------------------ staff commands
+const COMMANDS = ['claim', 'reply', 'snippet', 'snippets', 'hold', 'close'];
+const RESERVED = [...COMMANDS, 'list', 'add', 'edit', 'delete', 'send']; // not allowed as snippet names
+
 async function handleStaff(message, ticket) {
-  const m = /^\.(\w+)\s*([\s\S]*)$/.exec(message.content.trim());
+  const m = /^\.([\w-]+)\s*([\s\S]*)$/.exec(message.content.trim());
   if (!m) return; // normal message = internal chat
   const cmd = m[1].toLowerCase();
   const args = m[2].trim();
-  if (!['claim', 'reply', 'snippet', 'snippets', 'hold', 'close'].includes(cmd)) return;
+  // ".name" alone sends the snippet called "name"; unknown ".words" stay internal
+  let snippetName = null;
+  if (!COMMANDS.includes(cmd)) {
+    if (!store.snippets.get(cmd)) return;
+    snippetName = cmd;
+  }
 
   if (!message.member?.roles.cache.has(cfg.staffRoleId)) {
     return message.reply({ content: '<:FZ_Cross:1579932786414845973> Only staff can use ticket commands.' }).catch(() => {});
   }
 
+  if (snippetName) return doReply(message, ticket, fillSnippet(store.snippets.get(snippetName).content, ticket));
   if (cmd === 'claim') return claim(message, ticket);
   if (cmd === 'reply') return doReply(message, ticket, args);
   if (cmd === 'hold') return hold(message, ticket);
@@ -173,6 +182,7 @@ async function snippetCmd(message, ticket, args) {
     if (sub === 'delete') {
       return message.reply(store.snippets.del(name) ? `🗑️ Deleted \`${name}\`.` : `<:FZ_Cross:1579932786414845973> No snippet named \`${name}\`.`).catch(() => {});
     }
+    if (sub !== 'delete' && RESERVED.includes(name)) return message.reply(`\`${name}\` is a command word and can't be a snippet name. Pick another.`).catch(() => {});
     const body = args.replace(/^\S+\s+\S+\s*/, '').trim();
     if (!body) return message.reply(`Usage: \`.snippet ${sub} <name> <text>\``).catch(() => {});
     const exists = !!store.snippets.get(name);
