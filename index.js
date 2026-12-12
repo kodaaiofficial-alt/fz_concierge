@@ -73,15 +73,23 @@ async function handleStaff(message, ticket) {
   if (cmd === 'snippets') return snippetList(message);
 }
 
-async function sendToUser(ticket, payload, channel) {
+async function sendToUser(ticket, payload, channel, sentBy) {
   try {
     const user = await client.users.fetch(ticket.userId);
     await user.send(payload);
-    return true;
   } catch {
-    channel.send('⚠️ Could not DM the member (DMs closed or they left). Message not delivered.').catch(() => {});
+    channel.send('\u26a0\ufe0f Could not DM the member (DMs closed or they left). Message not delivered.').catch(() => {});
     return false;
   }
+  // preview: show staff exactly what the member just received in their DM
+  if (sentBy && payload.embeds) {
+    const note = payload.files?.length ? ` (+${payload.files.length} attachment${payload.files.length > 1 ? 's' : ''})` : '';
+    channel.send({
+      content: `-# Preview of what the member received - sent by ${sentBy}${note}`,
+      embeds: payload.embeds,
+    }).catch(() => {});
+  }
+  return true;
 }
 
 async function claim(message, ticket, silent = false) {
@@ -91,7 +99,7 @@ async function claim(message, ticket, silent = false) {
   if (ticket.claimedBy === message.author.id) return message.reply('You already claimed this ticket.').catch(() => {});
   ticket.claimedBy = message.author.id;
   store.update(ticket);
-  const ok = await sendToUser(ticket, E.connected(ticket.username), message.channel);
+  const ok = await sendToUser(ticket, E.connected(ticket.username), message.channel, message.author.username);
   if (!silent) {
     await message.channel.send({ embeds: [E.base().setDescription(`<:FZ_Tick:1579932917478465757> Ticket claimed by <@${message.author.id}>. The member has been notified.`)] });
     react(message, '<:FZ_Tick:1579932917478465757>');
@@ -106,14 +114,14 @@ async function doReply(message, ticket, text) {
   if (ticket.onHold) { ticket.onHold = false; store.update(ticket); }
   const payload = E.agentReply(text);
   if (files.length) payload.files = files;
-  const ok = await sendToUser(ticket, payload, message.channel);
+  const ok = await sendToUser(ticket, payload, message.channel, message.author.username);
   react(message, ok ? '<:FZ_Tick:1579932917478465757>' : '<:FZ_Cross:1579932786414845973>');
 }
 
 async function hold(message, ticket) {
   ticket.onHold = true;
   store.update(ticket);
-  const ok = await sendToUser(ticket, E.hold(), message.channel);
+  const ok = await sendToUser(ticket, E.hold(), message.channel, message.author.username);
   react(message, ok ? '<:FZ_Tick:1579932917478465757>' : '<:FZ_Cross:1579932786414845973>');
 }
 
